@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# HiSH 推送前编译检查
+# 在推送到远程之前，SSH 到 archan 的 hish 容器跑一遍 hvigor 构建（跳过签名）
+set -e
+
+echo "🔍 正在 archan 上运行编译检查..."
+echo ""
+
+ssh archan 'sudo systemd-run --machine=hish --quiet --wait --pipe sh -c "
+  export HOME=/home/han
+  cd /workspace && \
+  source /home/han/.local/ohos/setup.sh && \
+  hvigorw assembleHap --no-daemon -p buildMode=debug
+"' 2>&1 || {
+    echo ""
+    echo "❌ 编译失败！修复后再推送。"
+    echo "   可以在 archan 上手动运行:"
+    echo "     ssh archan"
+    echo '     sudo systemd-run --machine=hish --quiet --wait --pipe sh -c "export HOME=/home/han; cd /workspace && source /home/han/.local/ohos/setup.sh && hvigorw assembleHap --no-daemon"'
+    exit 1
+}
+
+echo ""
+echo "✅ 编译通过，继续推送。"
